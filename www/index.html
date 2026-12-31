@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a1e3f">
+<title>SRFW Simulator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0a1e3f;color:#eaf3ff;
+ font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#ui{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;padding:14px 16px}
+header{display:flex;align-items:flex-start;gap:12px}
+#logo{flex:1;min-width:0}
+#logo .t1{font-size:clamp(26px,4.6vw,46px);font-weight:800;font-style:italic;letter-spacing:1px;
+ color:#fff;text-shadow:0 2px 14px rgba(53,196,240,.55),0 1px 0 #9fd8f2;line-height:1}
+#logo .t1 b{color:#bfe6ff}
+#logo .t2{font-size:clamp(12px,1.7vw,19px);font-weight:700;font-style:italic;color:#57c8f5;letter-spacing:2px;margin-top:3px;
+ text-shadow:0 0 12px rgba(53,196,240,.6)}
+#logo .globe{position:absolute;left:-30px;top:-34px;width:150px;height:150px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,rgba(90,170,255,.5),rgba(20,60,140,.25) 60%,transparent 72%);
+ filter:blur(1px);pointer-events:none;z-index:-1}
+#chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chip{width:86px;padding:9px 4px 7px;border-radius:10px;text-align:center;cursor:pointer;
+ background:linear-gradient(180deg,rgba(16,42,86,.92),rgba(9,24,52,.92));
+ border:1.5px solid rgba(120,190,255,.55);box-shadow:0 0 12px rgba(40,120,220,.35),inset 0 0 10px rgba(60,140,240,.15)}
+.chip:active{transform:scale(.95)}
+.chip svg{width:22px;height:22px;fill:#fff;display:block;margin:0 auto 3px}
+.chip span{font-size:10.5px;font-weight:700;color:#dbeaff}
+main{flex:1;display:flex;align-items:center;min-height:0}
+#mainBtns{display:flex;flex-direction:column;gap:10px;width:min(480px,52vw)}
+.mb{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;cursor:pointer;
+ background:linear-gradient(180deg,rgba(14,38,80,.92),rgba(8,22,48,.94));
+ border:1.5px solid rgba(120,190,255,.6);box-shadow:0 0 14px rgba(40,120,220,.35),inset 0 0 14px rgba(60,140,240,.12)}
+.mb:active{transform:scale(.98)}
+.mb.off{opacity:.55}
+.mb .ic{flex:0 0 44px;height:44px;display:flex;align-items:center;justify-content:center}
+.mb .ic svg{width:34px;height:34px;fill:#fff;filter:drop-shadow(0 0 6px rgba(120,200,255,.6))}
+.mb .tx{flex:1;min-width:0}
+.mb .tx b{display:block;font-size:clamp(15px,2vw,20px);font-weight:800;color:#fff;line-height:1.15}
+.mb .tx small{display:block;font-size:clamp(10px,1.2vw,12.5px);color:#a9c8ea;margin-top:2px;line-height:1.3}
+.mb canvas{flex:0 0 128px;width:128px;height:58px;border-radius:7px;border:1px solid rgba(120,190,255,.35)}
+footer{display:flex;gap:10px}
+.fb{flex:1;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;cursor:pointer;
+ background:linear-gradient(180deg,rgba(14,38,80,.92),rgba(8,22,48,.94));
+ border:1.5px solid rgba(120,190,255,.6);box-shadow:0 0 12px rgba(40,120,220,.3)}
+.fb:active{transform:scale(.98)}
+.fb svg{width:26px;height:26px;fill:#fff;flex:0 0 26px}
+.fb b{font-size:14px;font-weight:800;color:#fff;display:block}
+.fb small{font-size:10.5px;color:#a9c8ea;display:block}
+.fb canvas{margin-left:auto;width:86px;height:40px;border-radius:6px;border:1px solid rgba(120,190,255,.3)}
+#modal{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:rgba(4,10,22,.72);backdrop-filter:blur(4px)}
+#modal.on{display:flex}
+#mbox{width:min(440px,92vw);max-height:84vh;overflow-y:auto;border-radius:14px;padding:16px 18px;
+ background:linear-gradient(180deg,#102a56,#081832);border:1.5px solid rgba(120,190,255,.6);box-shadow:0 0 30px rgba(30,100,200,.5)}
+#mbox h2{font-size:18px;font-weight:800;margin-bottom:10px;color:#fff}
+#mbox .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;font-size:14px;gap:10px;border-top:1px solid rgba(120,190,255,.14)}
+#mbox select,#mbox input[type=text]{background:#0a1c3a;color:#eaf3ff;border:1px solid rgba(120,190,255,.4);border-radius:8px;padding:7px 9px;font-size:13px}
+#mbox input[type=range]{width:120px;accent-color:#57c8f5}
+.tg{width:44px;height:24px;border-radius:12px;background:rgba(255,255,255,.15);position:relative;cursor:pointer;flex:0 0 auto}
+.tg.on{background:#35c4f0}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on::after{left:23px}
+#mclose{margin-top:12px;width:100%;padding:11px;border:0;border-radius:10px;background:linear-gradient(180deg,#35c4f0,#1a7fc0);color:#04121f;font-weight:800;font-size:14px}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:12;background:rgba(8,20,44,.94);
+ border:1px solid rgba(120,190,255,.5);border-radius:9px;padding:9px 16px;font-size:13px;font-weight:700;color:#cfe6ff;
+ opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+@media (orientation:portrait){
+ #mainBtns{width:100%}
+ main{align-items:flex-start;padding-top:8px}
+ .mb canvas{flex-basis:96px;width:96px;height:46px}
+ #chips{gap:6px}.chip{width:70px;padding:7px 2px 5px}.chip span{font-size:9px}
+ .fb canvas{display:none}
+ footer{flex-wrap:wrap}.fb{flex:1 1 45%}
+}
+@media (max-height:420px){
+ .mb{padding:7px 10px}.mb .ic{flex-basis:34px;height:34px}.mb .ic svg{width:26px;height:26px}
+ .mb canvas{height:46px;flex-basis:104px;width:104px}
+ #mainBtns{gap:7px}.chip{width:74px;padding:6px 3px 5px}
+ footer .fb{padding:6px 10px}
+}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="ui">
+ <header>
+  <div id="logo" style="position:relative">
+   <div class="globe"></div>
+   <div class="t1">SRFW <b>Simulator</b></div>
+   <div class="t2">Real Flights in World</div>
+  </div>
+  <div id="chips">
+   <div class="chip" data-m="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10h3v10H4zm6.5 0V4h3v16h-3zM17 20v-7h3v7h-3z"/></svg><span>Статистика</span></div>
+   <div class="chip" data-m="profile"><svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 100-9 4.5 4.5 0 000 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg><span>Профиль</span></div>
+   <div class="chip" data-m="soon"><svg viewBox="0 0 24 24"><path d="M5 3h14v2h3v4a5 5 0 01-5 5h-.4A6 6 0 0113 17v2h4v2H7v-2h4v-2a6 6 0 01-3.6-3H7a5 5 0 01-5-5V5h3V3zm0 4H4v2a3 3 0 003 3V7zm14 0v5a3 3 0 003-3V7h-3z"/></svg><span>Достижения</span></div>
+   <div class="chip" data-m="soon"><svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zm7 1a3 3 0 100-6 3 3 0 000 6zM9 13c-3.9 0-7 1.9-7 4.5V20h14v-2.5C16 14.9 12.9 13 9 13zm7 1c-.6 0-1.2.05-1.8.15 1.1 1 1.8 2.2 1.8 3.35V20h6v-2c0-2.2-2.7-4-6-4z"/></svg><span>Друзья</span></div>
+  </div>
+ </header>
+ <main>
+  <div id="mainBtns">
+   <div class="mb" id="btnSolo">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M21.5 15.5l-8.5-5V4.2a1.5 1.5 0 00-3 0v6.3l-8.5 5v2.3l8.5-2.6v5.1l-2.5 1.7v1.8l4-1.2 4 1.2v-1.8L13 20.3v-5.1l8.5 2.6v-2.3z"/></svg></div>
+    <div class="tx"><b>Одиночный полёт</b><small>Летайте в одиночку по всему миру</small></div>
+    <canvas id="th1" width="256" height="116"></canvas>
+   </div>
+   <div class="mb off" data-soon>
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zm7 1a3 3 0 100-6 3 3 0 000 6zM9 13c-3.9 0-7 1.9-7 4.5V20h14v-2.5C16 14.9 12.9 13 9 13zm7 1c-.6 0-1.2.05-1.8.15 1.1 1 1.8 2.2 1.8 3.35V20h6v-2c0-2.2-2.7-4-6-4z"/></svg></div>
+    <div class="tx"><b>Мультиплеер</b><small>Играйте с другими игроками</small></div>
+    <canvas id="th2" width="256" height="116"></canvas>
+   </div>
+   <div class="mb off" data-soon>
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16zm.5-13H11v6l5.2 3.1.8-1.3-4.5-2.7V7z"/></svg></div>
+    <div class="tx"><b>Полёт в реальном времени</b><small>Следите за реальными событиями и летайте в реальном времени</small></div>
+    <canvas id="th3" width="256" height="116"></canvas>
+   </div>
+   <div class="mb off" data-soon>
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M5 3h14v2h3v4a5 5 0 01-5 5h-.4A6 6 0 0113 17v2h4v2H7v-2h4v-2a6 6 0 01-3.6-3H7a5 5 0 01-5-5V5h3V3zm0 4H4v2a3 3 0 003 3V7zm14 0v5a3 3 0 003-3V7h-3z"/></svg></div>
+    <div class="tx"><b>Испытание</b><small>Проверьте свои навыки в заданиях</small></div>
+    <canvas id="th4" width="256" height="116"></canvas>
+   </div>
+  </div>
+ </main>
+ <footer>
+  <div class="fb" data-m="settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.8 7.8 0 000-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 00-1.7-1L15 3h-4l-.3 2.9a7.6 7.6 0 00-1.7 1l-2.5-1-2 3.5L6.6 11a7.8 7.8 0 000 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.8 1.7 1L11 21h4l.3-2.9c.6-.2 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13zM13 15.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z"/></svg>
+   <div><b>Настройки</b><small>Настройте игру под себя</small></div><canvas id="th5" width="172" height="80"></canvas></div>
+  <div class="fb" id="btnBg"><svg viewBox="0 0 24 24"><path d="M21 5H3a1 1 0 00-1 1v12a1 1 0 001 1h18a1 1 0 001-1V6a1 1 0 00-1-1zm-1 12H4l4.5-6 3.5 4.5 2.5-3L20 17zM8.5 10A1.5 1.5 0 1110 8.5 1.5 1.5 0 018.5 10z"/></svg>
+   <div><b>Фон</b><small>Выберите фон меню</small></div><canvas id="th6" width="172" height="80"></canvas></div>
+  <div class="fb" data-m="info"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+   <div><b>Информация</b><small>О игре и разработчиках</small></div><canvas id="th7" width="172" height="80"></canvas></div>
+ </footer>
+</div>
+<div id="modal"><div id="mbox"><h2 id="mtitle"></h2><div id="mbody"></div><button id="mclose">Закрыть</button></div></div>
+<div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600);};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch{return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}};
+let bgMode=store.get('srfw_bg',0);
+const MODES=['Закат','День','Ночь'];
+/* ---------- фон: аэропорт ---------- */
+const bg=$('bg'),bx=bg.getContext('2d');
+const cache=document.createElement('canvas'),cx=cache.getContext('2d');
+function jet(c,x,y,s,body,tail,alpha=1,flip=false){
+ c.save();c.translate(x,y);c.scale(s*(flip?-1:1),s);c.globalAlpha=alpha;
+ c.fillStyle=body;
+ c.beginPath();c.moveTo(50,0);c.bezierCurveTo(46,-6,30,-8,10,-8);c.lineTo(-30,-7);
+ c.bezierCurveTo(-42,-6,-48,-3,-50,-1);c.bezierCurveTo(-48,2,-40,5,-30,6);c.lineTo(20,7);
+ c.bezierCurveTo(38,7,47,4,50,0);c.closePath();c.fill();
+ c.fillStyle=tail;
+ c.beginPath();c.moveTo(-30,-6);c.lineTo(-42,-26);c.lineTo(-48,-26);c.lineTo(-44,-5);c.closePath();c.fill();
+ c.beginPath();c.moveTo(-38,-1);c.lineTo(-54,5);c.lineTo(-47,6);c.lineTo(-34,2);c.closePath();c.fill();
+ c.fillStyle=body;
+ c.beginPath();c.moveTo(8,2);c.lineTo(-14,17);c.lineTo(-23,17);c.lineTo(-4,3);c.closePath();c.fill();
+ c.fillStyle='#c8ced6';c.beginPath();c.roundRect(-6,9,16,8,4);c.fill();
+ c.fillStyle='#1a222c';c.beginPath();c.roundRect(8,9,4,8,2);c.fill();
+ c.fillStyle='#16202c';c.beginPath();c.moveTo(46,-4);c.lineTo(38,-6);c.lineTo(36,-3);c.lineTo(44,-2);c.closePath();c.fill();
+ c.fillStyle='rgba(20,30,44,.85)';
+ for(let i=32;i>-28;i-=3.4)c.fillRect(i,-4,1.6,1.8);
+ c.strokeStyle='#3a4450';c.lineWidth=1.6;
+ c.beginPath();c.moveTo(34,6);c.lineTo(34,13);c.moveTo(-2,6);c.lineTo(-2,14);c.stroke();
+ c.fillStyle='#101418';c.beginPath();c.arc(34,14,2.6,0,7);c.arc(-4,15,3,0,7);c.arc(0,15,3,0,7);c.fill();
+ c.restore();
+}
+function paint(mode,w,h){
+ cache.width=w;cache.height=h;
+ const hor=h*.60;
+ const sky=cx.createLinearGradient(0,0,0,hor);
+ if(mode===0){sky.addColorStop(0,'#16337e');sky.addColorStop(.5,'#3f6cc0');sky.addColorStop(.82,'#c98a6a');sky.addColorStop(1,'#f2b183');}
+ else if(mode===1){sky.addColorStop(0,'#1d5fbe');sky.addColorStop(.7,'#7db4e8');sky.addColorStop(1,'#cfe6f5');}
+ else{sky.addColorStop(0,'#050a1c');sky.addColorStop(.7,'#0c1836');sky.addColorStop(1,'#1a2a52');}
+ cx.fillStyle=sky;cx.fillRect(0,0,w,hor);
+ if(mode===2){cx.fillStyle='#fff';for(let i=0;i<130;i++){cx.globalAlpha=.2+Math.random()*.6;cx.fillRect(Math.random()*w,Math.random()*hor*.8,1.4,1.4);}cx.globalAlpha=1;}
+ const sx=w*.60,sy=hor*.92;
+ const sun=cx.createRadialGradient(sx,sy,0,sx,sy,h*.34);
+ const sc=mode===0?'255,190,120':mode===1?'255,255,240':'140,170,255';
+ sun.addColorStop(0,`rgba(${sc},.95)`);sun.addColorStop(.25,`rgba(${sc},.35)`);sun.addColorStop(1,`rgba(${sc},0)`);
+ cx.fillStyle=sun;cx.fillRect(0,0,w,hor);
+ cx.fillStyle=mode===2?'rgba(120,140,190,.14)':'rgba(255,255,255,.30)';
+ for(let i=0;i<7;i++){const y=hor*(.18+Math.random()*.5),cw=w*(.12+Math.random()*.2);
+  cx.beginPath();cx.ellipse(Math.random()*w,y,cw,cw*.10,0,0,7);cx.fill();}
+ // терминал
+ const tx=w*.66,tw=w*.34,th=h*.16,ty=hor-th;
+ cx.fillStyle=mode===2?'#0c1526':'#233a5e';cx.fillRect(tx,ty,tw,th);
+ cx.fillStyle=mode===2?'#111d33':'#2c4a76';cx.fillRect(tx,ty-6,tw,8);
+ for(let r=0;r<3;r++)for(let cN=0;cN<Math.floor(tw/16);cN++){
+  const lit=Math.random()<(mode===2?.75:.45);
+  cx.fillStyle=lit?(mode===1?'#9fc4dd':'#ffd98a'):'#101a2c';
+  cx.fillRect(tx+6+cN*16,ty+8+r*(th/3.4),10,th/5.5);}
+ // вышка
+ const twx=w*.845;
+ cx.fillStyle=mode===2?'#16233c':'#3a557e';
+ cx.beginPath();cx.moveTo(twx-7,hor);cx.lineTo(twx-4,ty-h*.16);cx.lineTo(twx+4,ty-h*.16);cx.lineTo(twx+7,hor);cx.closePath();cx.fill();
+ cx.fillStyle='#1c3050';cx.beginPath();cx.roundRect(twx-14,ty-h*.20,28,h*.05,4);cx.fill();
+ cx.fillStyle=mode===2?'#ffd98a':'#8fc4e8';cx.fillRect(twx-11,ty-h*.19,22,h*.02);
+ // мачты
+ [w*.55,w*.64,w*.95].forEach(mx=>{
+  cx.strokeStyle='#2a3c5c';cx.lineWidth=2;cx.beginPath();cx.moveTo(mx,hor);cx.lineTo(mx,hor-h*.13);cx.stroke();
+  const g=cx.createRadialGradient(mx,hor-h*.13,0,mx,hor-h*.13,26);
+  g.addColorStop(0,'rgba(255,230,170,.9)');g.addColorStop(1,'rgba(255,230,170,0)');
+  cx.fillStyle=g;cx.beginPath();cx.arc(mx,hor-h*.13,26,0,7);cx.fill();});
+ // перрон
+ const ap=cx.createLinearGradient(0,hor,0,h);
+ if(mode===1){ap.addColorStop(0,'#5a6a80');ap.addColorStop(1,'#3a4658');}
+ else{ap.addColorStop(0,'#2a3450');ap.addColorStop(1,'#141c30');}
+ cx.fillStyle=ap;cx.fillRect(0,hor,w,h-hor);
+ // отражения
+ cx.globalAlpha=.16;
+ for(let i=0;i<Math.floor(tw/16);i++){if(Math.random()<.5)continue;
+  cx.fillStyle=mode===1?'#9fc4dd':'#ffd98a';
+  cx.fillRect(tx+6+i*16,hor,10,(h-hor)*(.3+Math.random()*.5));}
+ [w*.55,w*.64,w*.95].forEach(mx=>{cx.fillStyle='#ffe6aa';cx.fillRect(mx-2,hor,4,(h-hor)*.7);});
+ cx.globalAlpha=1;
+ cx.strokeStyle='rgba(230,190,60,.75)';cx.lineWidth=3;
+ cx.beginPath();cx.moveTo(0,h*.86);cx.quadraticCurveTo(w*.4,h*.80,w,h*.9);cx.stroke();
+ // самолёт + отражение
+ const px=w*.60,py=hor+h*.085,ps=Math.min(w,h)/300;
+ cx.save();cx.translate(0,py*2+22*ps);cx.scale(1,-0.55);
+ jet(cx,px,py,ps,mode===1?'#e8edf2':'#dfe6ee','#12326b',.20);cx.restore();
+ jet(cx,px,py,ps,mode===1?'#f2f5f9':'#eef2f7','#12326b',1);
+ cx.fillStyle='#ff3020';cx.beginPath();cx.arc(px-23*ps,py+17*ps,2.2,0,7);cx.fill();
+ // конусы
+ cx.fillStyle='#e06020';[px+58*ps,px-58*ps].forEach(cxp=>{
+  cx.beginPath();cx.moveTo(cxp,py+20*ps);cx.lineTo(cxp-4,py+27*ps);cx.lineTo(cxp+4,py+27*ps);cx.closePath();cx.fill();});
+}
+let skyPlaneX=-100;
+function frame(){
+ const w=innerWidth,h=innerHeight;
+ if(bg.width!==w||bg.height!==h){bg.width=w;bg.height=h;paint(bgMode,w,h);}
+ bx.drawImage(cache,0,0);
+ // летящий самолёт с инверсионным следом
+ skyPlaneX+=1.1;if(skyPlaneX>w+240)skyPlaneX=-240;
+ const sy=h*.16;
+ bx.strokeStyle='rgba(255,255,255,.5)';bx.lineWidth=2.5;
+ bx.beginPath();bx.moveTo(skyPlaneX-14,sy+7);bx.lineTo(Math.max(0,skyPlaneX-230),sy+16);bx.stroke();
+ bx.beginPath();bx.moveTo(skyPlaneX-14,sy+10);bx.lineTo(Math.max(0,skyPlaneX-230),sy+20);bx.stroke();
+ jet(bx,skyPlaneX,sy,Math.min(w,h)/900,'#eef2f7','#c8102e',.95);
+ // маяк вышки
+ if((performance.now()/700|0)%2===0){bx.fillStyle='#ff4030';bx.beginPath();bx.arc(w*.845,h*.60-h*.16-h*.20-4,3,0,7);bx.fill();}
+ requestAnimationFrame(frame);
+}
+paint(bgMode,innerWidth,innerHeight);frame();
+addEventListener('resize',()=>{bg.width=0;});
+/* ---------- миниатюры ---------- */
+function thumb(id,fn){const c=$(id),g=c.getContext('2d');fn(g,c.width,c.height);}
+thumb('th1',(g,w,h)=>{const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,'#2a4a9a');s.addColorStop(.7,'#e8a06a');s.addColorStop(1,'#f4c090');
+ g.fillStyle=s;g.fillRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.35)';
+ for(let i=0;i<5;i++){g.beginPath();g.ellipse(Math.random()*w,h*.5+Math.random()*h*.4,30+Math.random()*40,7,0,0,7);g.fill();}
+ jet(g,w*.5,h*.55,h/95,'#f2f5f9','#12326b');});
+thumb('th2',(g,w,h)=>{const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,'#4a7fd4');s.addColorStop(1,'#233a5e');
+ g.fillStyle=s;g.fillRect(0,0,w,h);g.fillStyle='#1a2a44';g.fillRect(0,h*.7,w,h*.3);
+ jet(g,w*.3,h*.6,h/120,'#eef2f7','#0a2a5e');jet(g,w*.72,h*.68,h/110,'#eef2f7','#c8102e');});
+thumb('th3',(g,w,h)=>{g.fillStyle='#081428';g.fillRect(0,0,w,h);
+ const blobs=[[.18,.35],[.22,.6],[.48,.3],[.52,.55],[.7,.35],[.82,.62],[.6,.7]];
+ blobs.forEach(([bxp,byp])=>{for(let i=0;i<26;i++){
+  g.fillStyle=['#ffd98a','#8fd4ff','#ffe9b8'][i%3];g.globalAlpha=.5+Math.random()*.5;
+  g.fillRect(bxp*w+(Math.random()-.5)*w*.14,byp*h+(Math.random()-.5)*h*.3,2,2);}});
+ g.globalAlpha=.6;g.strokeStyle='#57c8f5';g.lineWidth=1;
+ g.beginPath();g.moveTo(w*.2,h*.4);g.quadraticCurveTo(w*.5,h*.05,w*.8,h*.4);g.stroke();g.globalAlpha=1;});
+thumb('th4',(g,w,h)=>{const s=h/4;for(let y=0;y<4;y++)for(let x=0;x<Math.ceil(w/s);x++){
+ g.fillStyle=(x+y)%2?'#0c1420':'#e8eef4';g.fillRect(x*s,y*s,s,s);}
+ g.fillStyle='rgba(20,40,90,.25)';g.fillRect(0,0,w,h);});
+thumb('th5',(g,w,h)=>{g.fillStyle='#101820';g.fillRect(0,0,w,h);
+ for(let i=0;i<3;i++){g.fillStyle='#0a1a2a';g.fillRect(8+i*(w/3),10,w/3-14,h-24);
+  g.fillStyle='#35c4f0';g.fillRect(12+i*(w/3),16,w/3-22,6);
+  g.fillStyle='#2f8f4f';g.fillRect(12+i*(w/3),28,w/3-22,4);
+  g.fillStyle='#f0c83c';g.fillRect(12+i*(w/3),38,(w/3-22)*.6,4);}});
+thumb('th6',(g,w,h)=>{const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,'#2a5aa8');s.addColorStop(1,'#7db4e8');
+ g.fillStyle=s;g.fillRect(0,0,w,h);g.fillStyle='#3a5c88';
+ g.beginPath();g.moveTo(0,h);g.lineTo(w*.3,h*.3);g.lineTo(w*.5,h*.75);g.lineTo(w*.72,h*.25);g.lineTo(w,h);g.closePath();g.fill();
+ g.fillStyle='#e8f2fa';g.beginPath();g.moveTo(w*.24,h*.42);g.lineTo(w*.3,h*.3);g.lineTo(w*.36,h*.42);g.closePath();g.fill();
+ g.fillStyle='#1a3a66';g.fillRect(0,h*.8,w,h*.2);});
+thumb('th7',(g,w,h)=>{const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,'#3a6cc0');s.addColorStop(1,'#1a2a52');
+ g.fillStyle=s;g.fillRect(0,0,w,h);jet(g,w*.5,h*.6,h/90,'#dfe6ee','#12326b',.9);});
+/* ---------- кнопки ---------- */
+$('btnSolo').onclick=()=>{location.href='game.html';};
+document.querySelectorAll('[data-soon]').forEach(b=>b.onclick=()=>toast('Скоро — нужен сервер'));
+$('btnBg').onclick=()=>{bgMode=(bgMode+1)%3;store.set('srfw_bg',bgMode);bg.width=0;toast('Фон: '+MODES[bgMode]);};
+/* ---------- модалки ---------- */
+const cfg=Object.assign({qual:'med',shadows:true,hud:true,inv:false,sens:1,real:true},store.get('skyline_cfg',{}));
+const saveCfg=()=>store.set('skyline_cfg',cfg);
+function openModal(title,html){$('mtitle').textContent=title;$('mbody').innerHTML=html;$('modal').classList.add('on');}
+$('mclose').onclick=()=>$('modal').classList.remove('on');
+$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on');};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
+ const m=b.dataset.m;
+ if(m==='soon')return toast('Скоро');
+ if(m==='stats'){const st=store.get('srfw_stats',{flights:0,minutes:0,dist:0});
+  openModal('Статистика',`<div class="row"><span>Вылетов</span><b>${st.flights}</b></div>
+   <div class="row"><span>Налёт</span><b>${Math.round(st.minutes)} мин</b></div>
+   <div class="row"><span>Дистанция</span><b>${Math.round(st.dist)} км</b></div>
+   <div class="row" style="font-size:12px;color:#8fb0d8">Статистика копится с каждым полётом</div>`);}
+ if(m==='profile'){const p=store.get('srfw_profile',{name:'Пилот'});
+  openModal('Профиль',`<div class="row"><span>Позывной</span><input type="text" id="pName" value="${p.name}" maxlength="16"></div>`);
+  $('pName').oninput=e=>{p.name=e.target.value||'Пилот';store.set('srfw_profile',p);};}
+ if(m==='info'){openModal('Информация',`
+  <div class="row"><span>Игра</span><b>SRFW Simulator</b></div>
+  <div class="row"><span>Версия</span><b>1.0 · Android</b></div>
+  <div class="row"><span>Движок</span><b>Three.js + Capacitor</b></div>
+  <div class="row"><span>Физика</span><b>6-DOF, срыв потока</b></div>
+  <div class="row"><span>Сборка</span><b>GitHub Actions</b></div>
+  <div class="row" style="font-size:12px;color:#8fb0d8;line-height:1.6">Одиночный режим работает офлайн. Мультиплеер и реальные рейсы — в разработке.</div>`);}
+ if(m==='settings'){
+  openModal('Настройки',`
+   <div class="row"><span>Качество графики</span><select id="sQ"><option value="low">Низкое</option><option value="med">Среднее</option><option value="high">Высокое</option></select></div>
+   <div class="row"><span>Тени</span><div class="tg" id="sSh"></div></div>
+   <div class="row"><span>HUD в полёте</span><div class="tg" id="sHud"></div></div>
+   <div class="row"><span>Инверсия тангажа</span><div class="tg" id="sInv"></div></div>
+   <div class="row"><span>Реализм физики</span><div class="tg" id="sReal"></div></div>
+   <div class="row"><span>Чувствительность</span><input type="range" id="sSens" min="0.4" max="2" step="0.1"></div>
+   <div class="row" style="font-size:12px;color:#8fb0d8">Применяется при следующем запуске полёта</div>`);
+  $('sQ').value=cfg.qual;
+  $('sQ').onchange=e=>{cfg.qual=e.target.value;saveCfg();};
+  const tg=(id,k)=>{const el=$(id);el.classList.toggle('on',cfg[k]);
+   el.onclick=()=>{cfg[k]=!cfg[k];el.classList.toggle('on',cfg[k]);saveCfg();};};
+  tg('sSh','shadows');tg('sHud','hud');tg('sInv','inv');tg('sReal','real');
+  $('sSens').value=cfg.sens;
+  $('sSens').oninput=e=>{cfg.sens=+e.target.value;saveCfg();};}
+});
+</script>
+</body>
+</html>
