@@ -2,5 +2,7 @@
   "appId": "com.srfw.simulator",
   "appName": "SRFW Simulator",
   "webDir": "www",
-  "server": { "androidScheme": "https" }
+  "backgroundColor": "#05080d",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false, "backgroundColor": "#05080d" }
 }
