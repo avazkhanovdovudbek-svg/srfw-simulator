@@ -2,68 +2,46 @@ name: Build SRFW APK
 on:
   push:
   workflow_dispatch:
-
 jobs:
   android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-
-      - name: Show environment
+      - name: Show SDK
+        run: ls $ANDROID_HOME/platforms
+      - name: SDK 34
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          ls "$ANDROID_HOME/platforms" || true
-          ls "$ANDROID_HOME/build-tools" || true
-          node -v && java -version
-
-      - name: Accept licenses
-        run: |
-          SDKM=$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")
-          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
-          yes | "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
-          echo "SDK step done"
-
-      - name: Vendor three.js
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          yes | $SM --licenses > /dev/null 2>&1 || true
+          yes | $SM "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
+          ls $ANDROID_HOME/platforms
+      - name: Vendor three
         run: |
           mkdir -p www/vendor
           curl -L --fail -o www/vendor/three.module.js https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js
           sed -i 's|https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js|./vendor/three.module.js|' www/game.html
-          ls -la www www/vendor
-
-      - name: Install deps
+      - name: Deps
         run: npm install
-
-      - name: Generate Android project
+      - name: Add Android
         run: npx cap add android
-
-      - name: Fullscreen activity
-        run: |
-          mkdir -p android/app/src/main/java/com/srfw/simulator
-          cp patch/MainActivity.java android/app/src/main/java/com/srfw/simulator/MainActivity.java
-
-      - name: Lock landscape
-        run: |
-          sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:screenOrientation="sensorLandscape"|' android/app/src/main/AndroidManifest.xml
-          grep -n "MainActivity" android/app/src/main/AndroidManifest.xml
-
-      - run: npx cap sync android
-
-      - name: Build APK
+      - name: Fullscreen
+        run: cp patch/MainActivity.java android/app/src/main/java/com/srfw/simulator/MainActivity.java
+      - name: Landscape
+        run: sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:screenOrientation="sensorLandscape"|' android/app/src/main/AndroidManifest.xml
+      - name: Sync
+        run: npx cap sync android
+      - name: Build
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
-
+          ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: SRFW-Simulator-APK
