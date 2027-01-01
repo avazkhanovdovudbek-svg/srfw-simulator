@@ -22,11 +22,26 @@ jobs:
           yes | $SM --licenses > /dev/null 2>&1 || true
           yes | $SM "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
           ls $ANDROID_HOME/platforms
-      - name: Vendor three
+      - name: Vendor three.js + postprocessing addons
         run: |
-          mkdir -p www/vendor
-          curl -L --fail -o www/vendor/three.module.js https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js
+          mkdir -p www/vendor/addons/postprocessing www/vendor/addons/shaders
+          B=https://cdn.jsdelivr.net/npm/three@0.160.0
+          curl -L --fail --retry 3 -o www/vendor/three.module.js $B/build/three.module.js
+          for f in EffectComposer RenderPass ShaderPass MaskPass Pass UnrealBloomPass OutputPass; do
+            curl -L --fail --retry 3 -o www/vendor/addons/postprocessing/$f.js $B/examples/jsm/postprocessing/$f.js
+          done
+          for f in CopyShader LuminosityHighPassShader OutputShader; do
+            curl -L --fail --retry 3 -o www/vendor/addons/shaders/$f.js $B/examples/jsm/shaders/$f.js
+          done
           sed -i 's|https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js|./vendor/three.module.js|' www/game.html
+      - name: Verify web assets
+        run: |
+          test -s www/index.html
+          test -s www/game.html
+          test $(wc -c < www/game.html) -gt 20000
+          test $(wc -c < www/vendor/three.module.js) -gt 500000
+          for f in www/vendor/addons/postprocessing/*.js www/vendor/addons/shaders/*.js; do test -s "$f"; done
+          ls -la www www/vendor/addons/postprocessing www/vendor/addons/shaders
       - name: Deps
         run: npm install
       - name: Add Android
