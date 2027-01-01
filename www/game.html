@@ -626,9 +626,9 @@ const S={qual:null,shadows:true,hud:true,inv:false,sens:1,real:true,time:'day'};
 try{const j=localStorage.getItem('skyline_cfg');if(j)Object.assign(S,JSON.parse(j));}catch{}
 const saveCfg=()=>{try{const o={...S};if(o.qual==null)delete o.qual;localStorage.setItem('skyline_cfg',JSON.stringify(o));}catch{}};
 const QP={
-low:{pr:1,shadow:512,far:6000,fog:.00048,aniso:1,tex:512,bloom:false,samples:0,trees:40,clouds:6,blades:8},
-med:{pr:1.25,shadow:1024,far:10000,fog:.00032,aniso:2,tex:768,bloom:true,samples:0,trees:60,clouds:9,blades:12},
-high:{pr:1.75,shadow:1536,far:16000,fog:.00020,aniso:4,tex:1024,bloom:true,samples:0,trees:80,clouds:12,blades:16}};
+low:{pr:1,shadow:1024,far:12000,fog:.00022,aniso:2,tex:512,bloom:false,samples:0,trees:40,clouds:6,blades:8},
+med:{pr:1.25,shadow:1536,far:18000,fog:.00014,aniso:4,tex:768,bloom:true,samples:0,trees:60,clouds:9,blades:12},
+high:{pr:1.75,shadow:2048,far:28000,fog:.00009,aniso:8,tex:1024,bloom:true,samples:0,trees:80,clouds:12,blades:16}};
 let tier='med',GPU='';
 function detectTier(gl){let r='';try{const d=gl.getExtension('WEBGL_debug_renderer_info');if(d)r=String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL));}catch(e){}
 GPU=r;
@@ -1382,19 +1382,19 @@ HEMI=new THREE.HemisphereLight(0xbdd7ff,0x5c5a44,.55);scene.add(HEMI);
 SUN=new THREE.DirectionalLight(0xfff2dc,2.6);
 SUN.castShadow=S.shadows;
 SUN.shadow.mapSize.set(q.shadow,q.shadow);
-const sc=SUN.shadow.camera;sc.left=-45;sc.right=45;sc.top=45;sc.bottom=-45;sc.near=1;sc.far=400;
+const sc=SUN.shadow.camera;sc.left=-180;sc.right=180;sc.top=180;sc.bottom=-180;sc.near=1;sc.far=800;SUN.shadow.bias=-0.00015;SUN.shadow.normalBias=0.04;
 SUN.shadow.bias=-.0004;SUN.shadow.normalBias=.35;
 scene.add(SUN);scene.add(SUN.target);
 CUR=presetCur(TIMES[S.time]||TIMES.day);TL.name=S.time in TIMES?S.time:'day';
 applyCur();bakeEnv();
 setLoad(35,'ПЕРРОН И ВПП');
 const GM=groundMaps(),RM=runwayMap();
-const grass=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000),new THREE.MeshStandardMaterial({map:fieldsTex(),roughness:1,metalness:0}));
-grass.rotation.x=-Math.PI/2;grass.position.y=-.03;grass.receiveShadow=true;scene.add(grass);
+const grass=new THREE.Mesh(new THREE.PlaneGeometry(60000,60000),new THREE.MeshStandardMaterial({map:fieldsTex(),roughness:1,metalness:0}));
+grass.rotation.x=-Math.PI/2;grass.position.y=-.03;grass.receiveShadow=true;grass.frustumCulled=false;scene.add(grass);
 const apron=new THREE.Mesh(new THREE.PlaneGeometry(144,144),new THREE.MeshStandardMaterial({map:GM.map,normalMap:GM.nrm,normalScale:new THREE.Vector2(.7,.7),roughness:.92,metalness:.03}));
-apron.rotation.x=-Math.PI/2;apron.position.set(0,-.01,0);apron.receiveShadow=true;scene.add(apron);
+apron.rotation.x=-Math.PI/2;apron.position.set(0,-.01,0);apron.receiveShadow=true;apron.frustumCulled=false;scene.add(apron);
 const rwy=new THREE.Mesh(new THREE.PlaneGeometry(45,3400),new THREE.MeshStandardMaterial({map:RM.map,roughnessMap:RM.mr,metalnessMap:RM.mr,roughness:1,metalness:1,envMapIntensity:.3}));
-rwy.rotation.x=-Math.PI/2;rwy.position.y=.01;rwy.receiveShadow=true;scene.add(rwy);RWY.push([rwy,'y']);
+rwy.rotation.x=-Math.PI/2;rwy.position.y=.01;rwy.receiveShadow=true;rwy.frustumCulled=false;scene.add(rwy);RWY.push([rwy,'y']);
 const taxi=new THREE.Mesh(new THREE.PlaneGeometry(20,900),new THREE.MeshStandardMaterial({map:GM.map,roughness:.92,metalness:.03}));
 taxi.rotation.x=-Math.PI/2;taxi.position.set(-52,0,150);taxi.receiveShadow=true;scene.add(taxi);
 const yl=new THREE.Mesh(new THREE.PlaneGeometry(.4,900),new THREE.MeshBasicMaterial({color:0xd8b83a}));
@@ -1501,8 +1501,8 @@ if(composer){composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight)
 if(bloomPass)bloomPass.enabled=PERF.level<2&&q.bloom;
 const ss=PERF.level<3?q.shadow:1024;
 if(SUN.shadow.mapSize.x!==ss){SUN.shadow.mapSize.set(ss,ss);if(SUN.shadow.map){SUN.shadow.map.dispose();SUN.shadow.map=null;}}
-camera.far=PERF.level<4?q.far:q.far*.55;camera.updateProjectionMatrix();
-scene.fog.density=q.fog*(PERF.level<4?1:1.7);
+camera.far=PERF.level<4?q.far:q.far*.75;camera.updateProjectionMatrix();
+scene.fog.density=q.fog*(PERF.level<4?1:1.25);
 if(notify)toast('Авто-качество: '+['максимум','−разрешение','−свечение','−тени','−дальность'][PERF.level]);}
 function perfTick(ms){
 PERF.ema+=(ms-PERF.ema)*.06;PERF.acc+=ms;
@@ -1907,7 +1907,7 @@ $('rot').classList.remove('on');
 document.getElementById('menu').classList.add('on');}
 function updateSun(){
 const p=phys?phys.pos:_v3.set(0,0,0);
-const d=CUR.sun,dist=180;
+const d=CUR.sun,dist=320;
 const cam=SUN.shadow.camera;
 const texel=(cam.right-cam.left)/SUN.shadow.mapSize.x;
 const tx=Math.round(p.x/texel)*texel,ty=Math.round(p.y/texel)*texel,tz=Math.round(p.z/texel)*texel;
