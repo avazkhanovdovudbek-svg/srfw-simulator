@@ -217,10 +217,50 @@ import('three/addons/postprocessing/OutputPass.js')]);
 PP={EC:a.EffectComposer,RP:b.RenderPass,BL:c.UnrealBloomPass,OP:d.OutputPass};
 }catch(e){PP=null;}})();
 /* ===== данные ВС ===== */
-const AC={
-'A320neo':{n:'A320neo',L:37.60,S:35.80,H:11.80,D:3.95,WB:11.20,TR:7.60,mass:66500,mtow:79000,S_w:122.6,thrust:240000,Ixx:2.8e6,Iyy:3.2e6,Izz:4.5e6,AR:8.5,e:0.78,eng:'CFM LEAP-1A',pax:195,tip:'sharklet'},
-'A321neo':{n:'A321neo',L:44.51,S:35.80,H:11.76,D:3.95,WB:16.90,TR:7.59,mass:75500,mtow:97000,S_w:128.0,thrust:290000,Ixx:3.6e6,Iyy:4.6e6,Izz:6.0e6,AR:8.1,e:0.77,eng:'CFM LEAP-1A',pax:220,tip:'sharklet'},
-'A220-300':{n:'A220-300',L:38.70,S:35.10,H:11.50,D:3.50,WB:11.0,TR:6.0,mass:52000,mtow:70900,S_w:112.3,thrust:210000,Ixx:1.9e6,Iyy:2.3e6,Izz:3.1e6,AR:9.1,e:0.80,eng:'PW1500G',pax:160,tip:'raked'}};
+const AC={};
+[['A318',31.4,34.1,12.6,3.95,10.3,7.6,56,122.6,212,0],
+['A319',33.8,35.8,11.8,3.95,11,7.6,62,122.6,222,0],
+['A320',37.6,35.8,11.8,3.95,12.6,7.6,66,122.6,240,0],
+['A320neo',37.6,35.8,11.8,3.95,12.6,7.6,66,122.6,240,0],
+['A321',44.5,35.8,11.8,3.95,16.9,7.6,78,128,290,0],
+['A321neo',44.5,35.8,11.8,3.95,16.9,7.6,80,128,290,0],
+['A220-100',35,35.1,11.5,3.5,12.9,6.7,54,112,207,0],
+['A220-300',38.7,35.1,11.5,3.5,15,6.7,60,112,210,0],
+['A300-600',54.1,44.8,16.5,5.64,18.6,9.6,140,260,548,0],
+['A310',46.7,43.9,15.8,5.64,15.2,9.6,125,219,515,0],
+['A330-200',58.8,60.3,17.4,5.64,22.2,10.7,195,361,632,0],
+['A330-300',63.7,60.3,16.8,5.64,25.4,10.7,200,361,632,0],
+['A330neo',63.7,64,16.8,5.64,25.4,10.7,210,374,640,0],
+['A340-300',63.7,60.3,16.8,5.64,25.4,10.7,230,361,604,1],
+['A340-600',75.4,63.5,17.9,5.64,32.9,10.7,310,437,1100,1],
+['A350-900',66.8,64.8,17.1,5.96,28.7,10.6,235,442,750,0],
+['A350-1000',73.8,64.8,17.1,5.96,32.5,10.7,260,464,862,0],
+['A380',72.7,79.8,24.1,7.1,30.4,12.5,460,845,1248,1],
+['B737-700',33.6,35.8,12.5,3.76,12.6,5.7,60,125,214,0],
+['B737-800',39.5,35.8,12.5,3.76,15.6,5.7,70,125,243,0],
+['B737-900',42.1,35.8,12.5,3.76,17.2,5.7,74,125,243,0],
+['B737 MAX 8',39.5,35.9,12.3,3.76,15.6,5.7,72,127,254,0],
+['B737 MAX 9',42.2,35.9,12.3,3.76,17.2,5.7,76,127,254,0],
+['B747-400',70.7,64.4,19.4,6.5,25.6,11,330,541,1128,1],
+['B747-8',76.3,68.4,19.4,6.5,29.7,11,370,554,1184,1],
+['B757-200',47.3,38,13.6,3.76,18.3,7.3,100,185,382,0],
+['B757-300',54.4,38,13.6,3.76,22.3,7.3,110,185,386,0],
+['B767-300',54.9,47.6,15.8,5.03,22.8,9.3,145,283,560,0],
+['B767-400',61.4,51.9,16.8,5.03,26.2,9.3,170,291,564,0],
+['B777-200',63.7,60.9,18.5,6.2,25.9,11,230,428,830,0],
+['B777-300ER',73.9,64.8,18.5,6.2,31.2,11,300,437,1026,0],
+['B787-8',56.7,60.1,16.9,5.77,22.8,9.8,190,377,568,0],
+['B787-9',62.8,60.1,17,5.77,25.8,9.8,215,377,640,0],
+['B787-10',68.3,60.1,17,5.77,28.9,9.8,220,377,676,0],
+['E170',29.9,26,9.8,3.01,10.6,5.2,33,73,126,0],
+['E175',31.7,26,9.7,3.01,11.4,5.2,35,73,126,0],
+['E190',36.2,28.7,10.6,3.01,13.8,5.9,45,92.5,178,0],
+['E195',38.7,28.7,10.6,3.01,14.6,5.9,47,92.5,178,0],
+['MC-21-300',42.3,35.9,11.5,4.06,15,5.7,72,129,280,0],
+['C919',38.9,35.8,12,3.96,12.9,7.6,68,129,270,0],
+['Tu-204',46.1,41.8,13.9,3.8,17,7.8,90,184,314,0],
+['Il-96-300',55.3,60.1,17.5,6.08,22,10.4,210,350,628,1]].forEach(([n,L,S,H,D,WB,TR,t,S_w,kN,q])=>{const m=t*1000;
+AC[n]={n,L,S,H,D,WB,TR,q,mass:m,mtow:Math.round(m*1.15),S_w,thrust:kN*1000,Ixx:m*(L*.17)**2,Iyy:m*(L*.185)**2,Izz:m*(S*.23)**2,AR:S*S/S_w,e:.79,eng:q?'4 ТРДД':'2 ТРДД',pax:Math.round(L*D*1.3),tip:'sharklet'};});
 const LIV=[
 {n:'Lufthansa',body:'#f2f5f9',tail:'#0a2a5e',stripe:'#f0b400',eng:'#c9ced6',title:'Lufthansa'},
 {n:'S7 Airlines',body:'#8dc63f',tail:'#7ab800',stripe:'#ffffff',eng:'#7ab800',title:'S7'},
@@ -564,9 +604,9 @@ const mTire=new THREE.MeshStandardMaterial({color:0x0f1012,roughness:.88,metalne
 const lightMat=c=>{const m=new THREE.MeshBasicMaterial({color:c});m.toneMapped=false;return m;};
 const add=(g,m,cast=true)=>{const o=new THREE.Mesh(g,m);o.castShadow=cast;o.receiveShadow=true;root.add(o);return o;};
 const frz=z=>{
-if(z<Z0+NOSE){const u=(z-Z0)/NOSE;return[Math.max(.012,R*Math.pow(Math.sin(Math.PI/2*u),.72)),-.62*Math.pow(1-u,1.9)];}
-if(z>Z1-TAILT){let u=(z-(Z1-TAILT))/TAILT,r=.17+(R-.17)*Math.pow(1-u,1.18);
-if(u>.965)r*=Math.max(.25,1-(u-.965)/.035*.72);return[Math.max(.012,r),1.06*Math.pow(u,1.85)];}
+if(z<Z0+NOSE){const u=(z-Z0)/NOSE;return[Math.max(.012,R*Math.pow(1-(1-u)*(1-u),.6)),-.62*Math.pow(1-u,1.9)];}
+if(z>Z1-TAILT){let u=(z-(Z1-TAILT))/TAILT,r=.17+(R-.17)*(1-Math.pow(u,1.7));
+if(u>.965)r*=Math.max(.25,1-(u-.965)/.035*.72);return[Math.max(.012,r),(R-r)*.75];}
 return[R,0];};
 const prof=[],yo=[];
 for(let i=0;i<=96;i++){const z=Z0+i/96*L,[r,yc]=frz(z);prof.push([r,z]);yo.push(yc);}
@@ -574,7 +614,7 @@ add(lathe(prof,52,1.03,yo,0,'z',L,Z0,false,true),mBody);
 root.userData.frz=frz;
 const wingSecs=side=>{
 const secs=[],chs=[],ups=[];
-for(let i=0;i<15;i++){const u=i/14,c=ROOT_C+(TIP_C-ROOT_C)*Math.pow(u,.85),
+for(let i=0;i<15;i++){const u=i/14,c=ROOT_C+(TIP_C-ROOT_C)*Math.pow(u,.85)+L*.04*Math.max(0,1-u/.37),
 zl=ROOT_LE+SWEEP*Math.pow(u,1.05),y=WY+Math.tan(DIH)*PANEL*u,
 th=.138+(.098-.138)*u,tw=-2.8*u*D2R,ca=Math.cos(tw),sa=Math.sin(tw);
 const{pts,ch,isUp}=ring4(.020,.38,th),ring=[];
@@ -616,13 +656,15 @@ rings.push(pts.map(([cx,cy])=>[cy*c,y,zl+cx*c]));
 uvs.push(pts.map((_,j)=>[ch[j]%1,1-u]));}
 add(gridMesh(rings,uvs,true,true),mTail);}
 add(lathe([[R*.152,L*.457],[R*.132,L*.476],[R*.101,L*.487],[R*.073,L*.495]],20,1,[R*.47,R*.50,R*.53,R*.54],0,'i',L,Z0),mDark);
-const EX=SP*.1565,EY=-R*.785,EZ=-L*.157,NL=R*2.20;
+const EX=SP*.1565,EY=-R*.72,EZ=-L*.157,NL=R*1.9;
 const outer=[[1.00,.055],[.965,0],[1.00,-.075],[1.09,-.125],[1.185,-.135],[1.235,-.085],[1.245,.03],[1.250,.30],[1.243,.95],[1.222,1.85],[1.175,2.75],[1.10,3.55],[1.02,4.05],[.965,4.35]];
-const nr=R*.632;
+const nr=R*.52;
 const pn=outer.map(([r,t])=>[r*nr,EZ+t/4.35*NL]);
 const NB=QP[tier].blades;
 root.userData.fans=[];
-[1,-1].forEach(side=>{
+(def.q?[EX*.86,-EX*.86,EX*1.6,-EX*1.6]:[EX,-EX]).forEach(ex=>{
+const side=Math.sign(ex),EXa=Math.abs(ex),first=root.children.length;
+{const EX=EXa;
 add(lathe(pn,44,1,pn.map(()=>EY),side*EX,'i',L,Z0,false,false),mNac);
 add(lathe([[1.00*nr,EZ+.055/4.35*NL],[.985*nr,EZ+.28/4.35*NL],[.965*nr,EZ+.52/4.35*NL],[.960*nr,EZ+.62/4.35*NL]],36,1,[EY,EY,EY,EY],side*EX,'i',L,Z0,false,false),mMetal);
 add(lathe([[.955*nr,EZ+.63/4.35*NL],[.955*nr,EZ+.66/4.35*NL]],36,1,[EY,EY],side*EX,'i',L,Z0,true,true),mDark);
@@ -645,7 +687,8 @@ add(lathe([[.02*nr,EZ+.24/4.35*NL],[.12*nr,EZ+.36/4.35*NL],[.21*nr,EZ+.52/4.35*N
 add(lathe([[.62*nr,EZ+3.30/4.35*NL],[.56*nr,EZ+3.95/4.35*NL],[.46*nr,EZ+4.35/4.35*NL],[.30*nr,EZ+4.80/4.35*NL],[.05*nr,EZ+5.15/4.35*NL]],24,1,[EY+.03,EY+.03,EY+.03,EY+.03,EY+.03],side*EX,'i',L,Z0),mMetal);
 add(lathe([[.965*nr,EZ+NL],[.90*nr,EZ+NL*1.011],[.72*nr,EZ+NL*.943],[.63*nr,EZ+NL*.782]],30,1,[EY,EY,EY,EY],side*EX,'i',L,Z0,false,false),mDark);
 const wy=WY+Math.tan(DIH)*Math.abs(EX);
-add(plateGeo([[side*EX,EY+1.19,EZ+NL*.09],[side*EX,EY+1.39,EZ+NL*.71],[side*EX,wy+.06,EZ+NL*.92],[side*EX,wy-.10,EZ+NL*.41]],.42,0),mWing);});
+add(plateGeo([[side*EX,EY+1.19,EZ+NL*.09],[side*EX,EY+1.39,EZ+NL*.71],[side*EX,wy+.06,EZ+NL*.92],[side*EX,wy-.10,EZ+NL*.41]],.42,0),mWing);}
+const dz=SWEEP*(EXa-EX)/PANEL;root.children.slice(first).forEach(o=>o.position.z+=dz);});
 root.userData.eng={x:EX,y:EY,z:EZ,len:NL,r:nr};
 {const rings=[],uvs=[],nu=24,nv=16;
 for(let i=0;i<=nu;i++){const u=i/nu,z=-L*.165+u*L*.309,q=clamp(u,.015,.985),
@@ -666,10 +709,10 @@ gadd(tubeGeo(x,MZ,-GEARH+.95,-R*.71,.205),mMetal);
 gadd(boxGeo(x,-GEARH+.60,MZ,.95,.20,.34),mMetal);
 [.36,-.36].forEach(o=>gadd(wheelGeo(x+o,-GEARH+.56,MZ,.56,.42),mTire));});
 root.userData.gearGrp=gearGrp;
-[.66,-.66].forEach(x=>add(boxGeo(x,-R*1.19,NZ+.15,.07,1.25,2.30),mBody,false));
+[.66,-.66].forEach(x=>gadd(boxGeo(x,-R*1.12,NZ+.15,.06,.6,1.4),mBody));
 [1,-1].forEach(sd=>{const x=sd*def.TR/2;
-add(boxGeo(x*.72,-R*1.09,MZ,.08,1.35,2.60),mBody,false);
-add(boxGeo(x*1.30,-R*1.17,MZ+.2,.07,1.05,2.20),mBody,false);});
+gadd(boxGeo(x*.72,-R*1.05,MZ,.06,.7,1.5),mBody);
+gadd(boxGeo(x*1.18,-R*1.08,MZ+.2,.06,.55,1.1),mBody);});
 add(boxGeo(0,R*1.06,-L*.08,.62,.34,1.45),mBody,false);
 add(plateGeo([[0,R*1.02,L*.112],[0,R*1.24,L*.120],[0,R*1.24,L*.132],[0,R*1.02,L*.134]],.09,0),mBody,false);
 add(plateGeo([[0,-R*1.02,L*.160],[0,-R*1.22,L*.168],[0,-R*1.22,L*.180],[0,-R*1.02,L*.182]],.09,0),mBody,false);
@@ -1029,16 +1072,21 @@ this.n1=0;this.fuel=100;this.gearDown=true;this.gearAnim=1;
 this.onGround=true;this.stall=false;this.overspeed=false;
 this.ias=0;this.alt=0;this.agl=0;this.vs=0;this.hdg=360;this.mach=0;this.alpha=0;this.beta=0;
 this.apAlt=false;this.apHdg=false;this.apAltT=0;this.apHdgT=360;
-this.gearH=this.pos.y;}
+this.gearH=this.pos.y;
+this.cgz=-def.L*.351+def.WB*.91;this.gust=new THREE.Vector3();this.wind=0;this.rev=false;this.crash='';this.air=false;}
 fwd(o){return o.set(0,0,-1).applyQuaternion(this.quat);}
 up(o){return o.set(0,1,0).applyQuaternion(this.quat);}
 right(o){return o.set(1,0,0).applyQuaternion(this.quat);}
 step(c,rawDt){
 const dt=Math.min(rawDt,0.05);
 const rho=airDensity(this.pos.y-this.gearH);
-const speed=Math.max(this.vel.length(),0.001);
+const m=this.def.mass*(.85+.15*this.fuel/100);this.mass=m;
+const amp=this.wind*.25;
+['x','y','z'].forEach(k=>this.gust[k]+=-this.gust[k]*dt*.8+(Math.random()-.5)*amp*Math.sqrt(dt)*(k==='y'?1.5:3));
+const air=this.vel.clone().add(this.gust);air.x+=this.wind;
+const speed=Math.max(air.length(),0.001);
 const fwd=this.fwd(new THREE.Vector3()),up=this.up(new THREE.Vector3()),right=this.right(new THREE.Vector3());
-const vN=_v2.copy(this.vel).divideScalar(speed);
+const vN=_v2.copy(air).divideScalar(speed);
 const alpha=Math.atan2(-vN.dot(up),vN.dot(fwd));
 const beta=Math.asin(clamp(vN.dot(right),-1,1));
 this.alpha=alpha;this.beta=beta;
@@ -1052,30 +1100,51 @@ const rate=S.real?(100/3.0):400;
 this.n1+=clamp(tgt-this.n1,-rate*dt,rate*dt);
 if(this.fuel<=0)this.n1=Math.max(0,this.n1-30*dt);
 this.fuel=Math.max(0,this.fuel-(this.n1/100)*0.0055*dt*60/60);
-const thrust=this.n1/100*this.maxThrust;
+const thrust=this.n1/100*this.maxThrust*(this.rev&&this.onGround?-.4:1);
 const liftDir=computeLiftDir(vN,up,new THREE.Vector3());
 const F=new THREE.Vector3().copy(fwd).multiplyScalar(thrust)
 .addScaledVector(liftDir,lift).addScaledVector(vN,-drag);
 F.y-=this.mass*GRAVITY;
-const groundY=this.gearH*(this.gearAnim>.02?1:0.35);
-this.agl=this.pos.y-groundY;
-this.onGround=this.agl<=0.02;
+const Q=this.quat,inv=Q.clone().invert();
+const wW=this.angVel.clone().applyQuaternion(Q),tau=new THREE.Vector3();
+const down=this.gearAnim>.9,GY=-this.gearH-.25,tr=this.def.TR/2,nz=-this.def.WB*.91,mz=this.def.WB*.09;
+let N=0;
+if(down)[[0,nz,.09],[-tr,mz,.455],[tr,mz,.455]].forEach(([x,z,share])=>{
+const r=new THREE.Vector3(x,GY,z).applyQuaternion(Q);
+const d=-(this.pos.y+r.y);if(d<=0)return;
+const k=m*GRAVITY*share/.25,damp=1.4*Math.sqrt(k*m*share);
+const vp=this.vel.y+wW.z*r.x-wW.x*r.z;
+const f=Math.max(0,k*Math.min(d,.6)-damp*vp);
+N+=f;tau.add(r.applyQuaternion(inv).cross(new THREE.Vector3(0,f,0).applyQuaternion(inv)));});
+F.y+=N;
+this.onGround=N>0;this.agl=this.pos.y-this.gearH;
+const e0=new THREE.Euler().setFromQuaternion(Q,'YXZ');
+if(this.onGround&&this.air){
+if(this.vel.y<-6)this.crash='Жёсткое касание: стойки сломаны';
+else if(Math.abs(e0.z)>12*D2R||e0.x<-6*D2R)this.crash='Касание крылом или носом';
+this.air=false;}
+if(this.agl>1.5)this.air=true;
+const low=down?this.def.D/2*.2:this.def.D/2;
+if(this.pos.y<low){this.crash='Удар о землю без шасси';this.pos.y=low;}
+const L=this.def.L,W=this.def.S/2;
+[[0,0,0],[0,0,-L/2],[0,0,L/2],[-W,0,0],[W,0,0]].forEach(p=>{
+const w=new THREE.Vector3(...p).applyQuaternion(Q).add(this.pos);
+[[50,250,210,274,26],[90,102,144,156,48],[-185,-115,154,206,20],[-185,-115,294,346,20]].forEach(b=>{
+if(w.x>b[0]&&w.x<b[1]&&w.z>b[2]&&w.z<b[3]&&w.y<b[4])this.crash='Столкновение со зданием';});});
+this.vel.addScaledVector(F.divideScalar(m),dt);
 if(this.onGround){
-const N=Math.max(0,this.mass*GRAVITY-lift);
-const mu=0.02+[0,.25,.55,1.0][c.brakes||0]*0.55;
-const hv=Math.hypot(this.vel.x,this.vel.z);
-if(hv>0.02){
-const dec=mu*GRAVITY*(N/(this.mass*GRAVITY))+(c.brakes?0:0.05);
-const f=Math.max(0,hv-dec*dt)/hv;
-this.vel.x*=f;this.vel.z*=f;}
-const steer=(c.yaw||0)*clamp(1-hv/60,0,1)*0.55;
-this.angVel.y+=steer*dt*2.0;
-F.y=Math.max(F.y,0);
-this.pos.y=groundY;
-if(this.vel.y<0)this.vel.y=0;}
-this.vel.addScaledVector(F.divideScalar(this.mass),dt);
+const load=Math.min(1,N/(m*GRAVITY));
+const h=this.fwd(new THREE.Vector3());h.y=0;h.normalize();
+let vl=this.vel.x*h.x+this.vel.z*h.z;
+let sx=this.vel.x-h.x*vl,sz=this.vel.z-h.z*vl;
+const side=Math.hypot(sx,sz),ks=side>0?Math.max(0,side-.7*GRAVITY*load*dt)/side:0;
+const mu=.02+[0,.25,.55,1][c.brakes||0]*.55;
+vl=Math.sign(vl)*Math.max(0,Math.abs(vl)-mu*GRAVITY*load*dt);
+this.vel.x=h.x*vl+sx*ks;this.vel.z=h.z*vl+sz*ks;
+const delta=(c.yaw||0)*60*D2R*clamp(1-Math.abs(vl)/60,.05,1);
+const want=-vl*Math.tan(delta)/this.def.WB;
+this.angVel.y+=(want-this.angVel.y)*clamp(4*dt*load,0,1);}
 this.pos.addScaledVector(this.vel,dt);
-if(this.pos.y<groundY){this.pos.y=groundY;if(this.vel.y<0)this.vel.y=0;}
 if(this.apAlt&&!this.onGround){
 const err=this.apAltT-(this.pos.y-this.gearH);
 c.trimPitch=clamp(err*0.0009-this.vs*0.004,-0.12,0.12);}
@@ -1083,32 +1152,26 @@ if(this.apHdg&&!this.onGround){
 let dh=((this.apHdgT-this.hdg+540)%360)-180;
 c.roll=clamp(dh*0.02,-0.5,0.5);}
 const pitchCmd=(c.pitch||0)+(c.trimPitch||0);
-const K=q*this.wingArea;
+const K=q*this.wingArea*Math.max(1,this.def.L/37.6);
 const stab=S.real?7.0:2.0;
-const tPitch=(-alpha*stab+pitchCmd*1.0-this.angVel.x*3.0)*K*0.85;
+const tPitch=(-alpha*stab+pitchCmd*(this.onGround?3:1)-this.angVel.x*3.0)*K*0.85;
 const tRoll=(-(c.roll||0)*1.1+beta*0.25-this.angVel.z*2.2)*K*2.5;
 const tYaw=(-(c.yaw||0)*0.65-beta*0.7-this.angVel.y*3.0)*K*2.2;
-this.angVel.x+=tPitch/this.inertia.x*dt;
+this.angVel.x+=(tPitch+tau.x)/this.inertia.x*dt;
 this.angVel.y+=tYaw/this.inertia.y*dt;
-this.angVel.z+=tRoll/this.inertia.z*dt;
+this.angVel.z+=(tRoll+tau.z)/this.inertia.z*dt;
 const damp=Math.exp(-(S.real?this.angDamping:4.0)*dt);
 this.angVel.multiplyScalar(damp);
 if(this.onGround){
-this.angVel.z*=Math.exp(-8*dt);
 const e=new THREE.Euler().setFromQuaternion(this.quat,'YXZ');
-if(e.x<0&&this.angVel.x<0)this.angVel.x=0;
 if(e.x>13*D2R&&this.angVel.x>0)this.angVel.x=0;}
-const w=new THREE.Quaternion(this.angVel.x,this.angVel.y,this.angVel.z,0).multiply(this.quat);
+const w=this.quat.clone().multiply(new THREE.Quaternion(this.angVel.x,this.angVel.y,this.angVel.z,0));
 this.quat.x+=w.x*.5*dt;this.quat.y+=w.y*.5*dt;this.quat.z+=w.z*.5*dt;this.quat.w+=w.w*.5*dt;
 this.quat.normalize();
-if(this.onGround){
-const e=new THREE.Euler().setFromQuaternion(this.quat,'YXZ');
-e.z=lerp(e.z,0,clamp(6*dt,0,1));e.x=clamp(e.x,0,13*D2R);
-this.quat.setFromEuler(e);}
 this.ias=speed;this.alt=this.pos.y-this.gearH;this.vs=this.vel.y;
 this.mach=speed/Math.max(295,340-0.004*this.alt);
 const f2=this.fwd(_v3);
-this.hdg=(Math.atan2(-f2.x,-f2.z)*R2D+360)%360;
+this.hdg=(Math.atan2(f2.x,-f2.z)*R2D+360)%360;
 const eff=Math.abs(alpha-(-0.05-fl*0.30));
 this.stall=!this.onGround&&eff>(0.32+fl*0.045)*0.94;
 this.overspeed=this.ias>185||(this.gearAnim>.5&&this.ias>125);
@@ -1341,6 +1404,12 @@ const tx=Math.round(p.x/texel)*texel,ty=Math.round(p.y/texel)*texel,tz=Math.roun
 SUN.target.position.set(tx,ty,tz);
 SUN.position.set(tx+d.x*dist,ty+d.y*dist,tz+d.z*dist);
 SUN.target.updateMatrixWorld();}
+const extra=document.createElement('div'),fpsBox=document.createElement('span');let fpsN=0,fpsT=0;
+extra.style.cssText='position:absolute;left:50%;top:70px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;font-size:11px;pointer-events:auto;z-index:5';
+const mk=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:6px 9px;border-radius:8px;border:1px solid #678;background:#0b1522cc;color:#fff';b.onclick=()=>fn(b);extra.appendChild(b);};
+mk('РЕВЕРС',b=>{if(!phys)return;phys.rev=!phys.rev;b.style.background=phys.rev?'#c60':'#0b1522cc';});
+mk('ВЕТЕР 0',b=>{if(!phys)return;phys.wind=phys.wind===0?5:phys.wind===5?12:0;b.textContent='ВЕТЕР '+phys.wind;});
+extra.appendChild(fpsBox);$('ctl').appendChild(extra);
 let acc=0,lastNow=performance.now();
 function loop(){
 requestAnimationFrame(loop);
@@ -1353,7 +1422,10 @@ timeTick(dt);
 if(!paused){
 acc+=dt;let n=0;
 while(acc>=1/120&&n<8){phys.step(ctl,1/120);acc-=1/120;n++;}
-aircraft.position.copy(phys.pos);aircraft.quaternion.copy(phys.quat);
+if(phys.crash){toast('АВАРИЯ: '+phys.crash);const w=phys.wind;phys=new Aircraft(AC[acKey]);phys.wind=w;
+ctl.throttle=0;ctl.brakes=3;ctl.pitch=ctl.roll=ctl.yaw=0;$('thrF').style.height='0%';$('thrH').style.bottom='0%';$('thrH').textContent='0';$('thrV').textContent='0%';}
+fpsN++;if(now-fpsT>1000){fpsBox.textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS';fpsN=0;fpsT=now;}
+aircraft.position.set(0,0,-phys.cgz).applyQuaternion(phys.quat).add(phys.pos);aircraft.quaternion.copy(phys.quat);
 aircraft.userData.gearGrp.visible=phys.gearAnim>.02;
 aircraft.userData.gearGrp.position.y=(1-phys.gearAnim)*phys.gearH*.9;
 aircraft.userData.gearGrp.scale.setScalar(0.3+0.7*phys.gearAnim);
