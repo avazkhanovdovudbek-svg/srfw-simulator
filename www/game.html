@@ -202,6 +202,8 @@ input[type=range]{padding:0;width:130px;accent-color:#57c8f5}
 <script type="importmap">
 {"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}
 </script>
+<script src="data.js"></script>
+<script src="model.js"></script>
 <script type="module">
 import * as THREE from 'three';
 const $=id=>document.getElementById(id);
@@ -588,6 +590,37 @@ return gridMesh(rings,uvs,false,false);}
 function disposeTree(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();
 const m=n.material;if(m)(Array.isArray(m)?m:[m]).forEach(mm=>{for(const k in mm){const v=mm[k];if(v&&v.isTexture)v.dispose();}mm.dispose();});});}
 /* ===== самолёт ===== */
+
+function useA320(root,liv){
+const buf=window.A320BUF,u=new Uint8Array(buf),n=new DataView(buf).getUint32(12,true);
+const g=JSON.parse(new TextDecoder().decode(u.subarray(20,20+n))),bin=28+n;
+const arr=i=>{const a=g.accessors[i],v=g.bufferViews[a.bufferView],T=a.componentType===5126?Float32Array:Uint16Array;
+return new T(buf.slice(bin+v.byteOffset,bin+v.byteOffset+v.byteLength));};
+const mats=g.materials.map(m=>{const p=m.pbrMetallicRoughness,c=p.baseColorFactor;
+return new THREE.MeshPhysicalMaterial({color:new THREE.Color(c[0],c[1],c[2]),metalness:p.metallicFactor,roughness:p.roughnessFactor,clearcoat:.25,side:THREE.DoubleSide});});
+const paint=col=>{const m=mats[0].clone();m.color.set(col);return m;};
+const body=paint(liv.body),tail=paint(liv.tail),eng=paint(liv.eng);
+body.side=mats[2].side=THREE.FrontSide;
+const old=c=>{if(c.isMesh&&!c.material.isMeshBasicMaterial)c.visible=false;};root.traverse(old);
+const gear=root.userData.gearGrp,surf=[];
+g.nodes.forEach(nd=>{const p=g.meshes[nd.mesh].primitives[0],geo=new THREE.BufferGeometry();
+geo.setAttribute('position',new THREE.BufferAttribute(arr(p.attributes.POSITION),3));
+geo.setAttribute('normal',new THREE.BufferAttribute(arr(p.attributes.NORMAL),3));
+geo.setIndex(new THREE.BufferAttribute(arr(p.indices),1));
+const nm=nd.name,m=/^(fin|rudder)$/.test(nm)?tail:/^nacelle/.test(nm)?eng:/^(fuselage|fairing)$/.test(nm)?body:mats[p.material];
+const o=new THREE.Mesh(geo,m);o.castShadow=o.receiveShadow=true;
+const t=nd.translation||[0,0,0];o.position.set(t[0],t[1]-3.83,t[2]);
+(/^gear/.test(nm)?gear:root).add(o);
+if(nd.extras&&!/^gear/.test(nm))surf.push([nm,o,new THREE.Vector3(...nd.extras.hingeAxis).normalize()]);});
+root.userData.surf=surf;}
+function moveSurf(root,c){(root.userData.surf||[]).forEach(([nm,o,ax])=>{
+const s=nm.endsWith('_L')?-1:1,roll=c.roll||0,pitch=c.pitch||0;let a=0;
+if(nm[0]==='f')a=s*(c.flaps||0)*35;
+else if(nm[0]==='a')a=-roll*20;
+else if(nm[0]==='e')a=-s*pitch*20;
+else if(nm[0]==='s')a=-s*(c.spoilers||0)*40;
+else a=(c.yaw||0)*25;
+o.quaternion.setFromAxisAngle(ax,a*D2R);});}
 function buildAircraft(def,liv){
 const L=def.L,SP=def.S,H=def.H,R=def.D/2,Z0=-L/2,Z1=L/2;
 const CLEAR=def.D>4?2.2:1.25,GEARH=R+CLEAR;
@@ -740,6 +773,7 @@ root.add(tg);sp.target=tg;root.add(sp);spots.push(sp);});
 root.userData.spots=spots;
 root.userData.GEARH=GEARH;root.userData.R=R;root.userData.L=L;
 root.userData.HS=HS;root.userData.WY=WY;root.userData.DIH=DIH;
+if(def.n==='A320'&&window.A320BUF)useA320(root,liv);
 return root;}
 /* ===== интерьер ===== */
 function buildInterior(def,liv){
@@ -900,6 +934,61 @@ composer.addPass(new PP.OP());
 composer.setPixelRatio(renderer.getPixelRatio());
 composer.setSize(innerWidth,innerHeight);
 }catch(e){composer=null;bloomPass=null;}}
+const WORLD=window.WORLD_DATA||[];
+/* ===== аэропорты и карта мира ===== */
+// ICAO,город,широта,долгота,курс по номеру ВПП,длина,номер
+const APT=`UUDD,Москва Домодедово,55.41,37.91,140,3794,14R
+UUEE,Москва Шереметьево,55.97,37.41,60,3550,06C
+ULLI,Санкт-Петербург,59.80,30.26,100,3400,10L
+UMMS,Минск,53.88,28.03,130,3641,13
+UTTT,Ташкент,41.26,69.28,80,4000,08L
+LTFM,Стамбул,41.26,28.74,170,4100,17L
+OMDB,Дубай,25.25,55.36,120,4351,12L
+EGLL,Лондон Хитроу,51.47,-0.45,90,3902,09L
+LFPG,Париж,49.01,2.55,90,4200,09R
+EDDF,Франкфурт,50.03,8.56,70,4000,07C
+KJFK,Нью-Йорк,40.64,-73.78,130,4423,13R
+KLAX,Лос-Анджелес,33.94,-118.41,70,3939,07L
+RJTT,Токио Ханэда,35.55,139.78,160,3000,16R
+VHHH,Гонконг,22.31,113.91,70,3800,07R
+WSSS,Сингапур,1.36,103.99,20,4000,02L
+ZBAA,Пекин,40.08,116.58,180,3800,18L
+YSSY,Сидней,-33.95,151.18,160,3962,16R
+FAOR,Йоханнесбург,-26.14,28.24,30,4421,03L
+SBGR,Сан-Паулу,-23.43,-46.47,100,3700,10L
+UAAA,Алматы,43.35,77.04,50,4400,05R`.split('\n').map(l=>{const[id,n,la,lo,h,len,num]=l.split(',');return{id,n,la:+la,lo:+lo,h:+h,len:+len,num}});
+let apt=APT[0];const RWY=[];
+function setRunway(){const k=apt.len/3400;RWY.forEach(([o,ax])=>o.scale[ax]=k);}
+const mapBox=document.createElement('div');
+mapBox.style.cssText='position:fixed;inset:0;z-index:130;display:none;background:#0a1a2c;touch-action:none';
+mapBox.innerHTML='<canvas style="position:static;width:100%;height:100%"></canvas><div style="position:absolute;right:10px;top:10px;display:flex;gap:8px"><button>+</button><button>−</button><button>✕</button></div><div style="position:absolute;left:12px;bottom:10px;font-size:13px">Нажми на аэропорт</div>';
+document.body.appendChild(mapBox);
+const mcv=mapBox.querySelector('canvas'),mtx=mapBox.querySelector('div+div'),view={lo:40,la:45,z:6};
+const px=(lo,la)=>[innerWidth/2+(lo-view.lo)*view.z,innerHeight/2-(la-view.la)*view.z];
+function planePos(){if(!phys)return[apt.lo,apt.la];const h=apt.h*D2R,x=phys.pos.x,f=-phys.pos.z;
+return[apt.lo+(x*Math.cos(h)+f*Math.sin(h))/(111320*Math.cos(apt.la*D2R)),apt.la+(f*Math.cos(h)-x*Math.sin(h))/111320];}
+function drawMap(){mcv.width=innerWidth;mcv.height=innerHeight;const g=mcv.getContext('2d');
+g.fillStyle='#33533d';g.strokeStyle='#8fae8a';g.lineWidth=.7;
+WORLD.forEach(r=>{g.beginPath();let pr=r[0];for(let i=0;i<r.length;i+=2){let lo=r[i];while(lo-pr>1800)lo-=3600;while(pr-lo>1800)lo+=3600;pr=lo;g.lineTo(...px(lo/10,r[i+1]/10));}g.fill();g.stroke();});
+g.font='11px sans-serif';APT.forEach(a=>{const[x,y]=px(a.lo,a.la);g.fillStyle=a===apt?'#ffd23f':'#fff';g.beginPath();g.arc(x,y,a===apt?6:4,0,7);g.fill();if(view.z>4||a===apt)g.fillText(a.id,x+7,y+4);});
+const[x,y]=px(...planePos());g.fillStyle='#ff5a4a';g.font='20px sans-serif';g.fillText('✈',x-10,y-6);}
+function openMap(){[view.lo,view.la]=planePos();mapBox.style.display='block';drawMap();}
+mapBox.querySelectorAll('button').forEach((b,i)=>{b.style.cssText='width:44px;height:38px;border-radius:10px;border:0;font-size:18px';
+b.onclick=()=>{if(i===2){mapBox.style.display='none';return;}view.z=clamp(view.z*(i?.6:1.6),2.5,60);drawMap();};});
+let drag=null;
+mcv.onpointerdown=e=>drag={x:e.clientX,y:e.clientY,m:0};
+mcv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;view.lo-=dx/view.z;view.la+=dy/view.z;drawMap();};
+mcv.onpointerup=e=>{const tap=drag&&drag.m<12;drag=null;if(!tap)return;
+const a=APT.find(a=>{const[x,y]=px(a.lo,a.la);return Math.hypot(x-e.clientX,y-e.clientY)<18;});if(!a)return;
+apt=a;setRunway();if(phys){const w=phys.wind;phys=new Aircraft(AC[acKey]);phys.wind=w;ctl.throttle=0;ctl.brakes=3;$('thrF').style.height='0%';$('thrH').style.bottom='0%';$('thrV').textContent='0%';}
+mtx.textContent=a.id+' · '+a.n+' · ВПП '+a.num+', '+a.len+' м';drawMap();};
+{const b=document.createElement('button');b.className='mb';b.textContent='🗺 КАРТА МИРА И АЭРОПОРТЫ';b.onclick=openMap;$('menu').insertBefore(b,$('menu').querySelector('.mb').nextSibling);}
+function fieldsTex(){const N=2048,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');
+g.fillStyle='#55663a';g.fillRect(0,0,N,N);const C=['#4c6233','#68763f','#8a8350','#3f5730','#77683f','#5d7040'];
+for(let y=0;y<N;y+=128)for(let x=0;x<N;){const w=90+Math.random()*220;g.fillStyle=C[Math.random()*6|0];g.fillRect(x,y,w-3,125);x+=w;}
+for(let i=0;i<60000;i++){g.fillStyle=Math.random()<.5?'rgba(20,30,10,.16)':'rgba(220,220,160,.08)';const r=1+Math.random()*3;g.fillRect(Math.random()*N,Math.random()*N,r,r);}
+for(let i=0;i<500;i++){const x=Math.random()*N,y=Math.random()*N;for(let k=0;k<25;k++){g.fillStyle='rgba(28,48,24,.8)';g.beginPath();g.arc(x+Math.random()*40,y+Math.random()*22,2+Math.random()*3,0,7);g.fill();}}
+const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(10,10);t.anisotropy=MAXANISO;t.colorSpace=THREE.SRGBColorSpace;return t;}
 function initScene(){
 renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 const gl=renderer.getContext();
@@ -922,8 +1011,8 @@ setLoad(20,'НЕБО И ОСВЕЩЕНИЕ');
 const sm=skyMat();
 envScene=new THREE.Scene();
 envScene.add(new THREE.Mesh(new THREE.SphereGeometry(100,32,16),sm));
-const sky=new THREE.Mesh(new THREE.SphereGeometry(Math.min(q.far*.8,10000),32,20),sm);
-sky.frustumCulled=false;scene.add(sky);
+const sky=new THREE.Mesh(new THREE.SphereGeometry(1000,32,20),sm);
+sky.frustumCulled=false;sky.renderOrder=-1;sky.onBeforeRender=(r,sc2,c)=>{sky.position.copy(c.position);sky.updateMatrixWorld();};scene.add(sky);
 HEMI=new THREE.HemisphereLight(0xbdd7ff,0x5c5a44,.55);scene.add(HEMI);
 SUN=new THREE.DirectionalLight(0xfff2dc,2.6);
 SUN.castShadow=S.shadows;
@@ -935,12 +1024,12 @@ CUR=presetCur(TIMES[S.time]||TIMES.day);TL.name=S.time in TIMES?S.time:'day';
 applyCur();bakeEnv();
 setLoad(35,'ПЕРРОН И ВПП');
 const GM=groundMaps(),RM=runwayMap();
-const grass=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000),new THREE.MeshStandardMaterial({map:grassMap(),roughness:1,metalness:0}));
+const grass=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000),new THREE.MeshStandardMaterial({map:fieldsTex(),roughness:1,metalness:0}));
 grass.rotation.x=-Math.PI/2;grass.position.y=-.03;grass.receiveShadow=true;scene.add(grass);
 const apron=new THREE.Mesh(new THREE.PlaneGeometry(144,144),new THREE.MeshStandardMaterial({map:GM.map,normalMap:GM.nrm,normalScale:new THREE.Vector2(.7,.7),roughness:.92,metalness:.03}));
 apron.rotation.x=-Math.PI/2;apron.position.set(0,-.01,0);apron.receiveShadow=true;scene.add(apron);
 const rwy=new THREE.Mesh(new THREE.PlaneGeometry(45,3400),new THREE.MeshStandardMaterial({map:RM.map,roughnessMap:RM.mr,metalnessMap:RM.mr,roughness:1,metalness:1,envMapIntensity:.3}));
-rwy.rotation.x=-Math.PI/2;rwy.position.y=.01;rwy.receiveShadow=true;scene.add(rwy);
+rwy.rotation.x=-Math.PI/2;rwy.position.y=.01;rwy.receiveShadow=true;scene.add(rwy);RWY.push([rwy,'y']);
 const taxi=new THREE.Mesh(new THREE.PlaneGeometry(20,900),new THREE.MeshStandardMaterial({map:GM.map,roughness:.92,metalness:.03}));
 taxi.rotation.x=-Math.PI/2;taxi.position.set(-52,0,150);taxi.receiveShadow=true;scene.add(taxi);
 const yl=new THREE.Mesh(new THREE.PlaneGeometry(.4,900),new THREE.MeshBasicMaterial({color:0xd8b83a}));
@@ -949,12 +1038,12 @@ const lm=new THREE.MeshBasicMaterial({color:0xfff2c0});lm.toneMapped=false;
 const n=56,lg=new THREE.SphereGeometry(.30,6,5);
 const li=new THREE.InstancedMesh(lg,lm,n*2),M=new THREE.Matrix4();let k=0;
 for(let i=0;i<n;i++){const z=-1640+i*60;[-24.5,24.5].forEach(x=>{M.makeTranslation(x,.30,z);li.setMatrixAt(k++,M);});}
-li.instanceMatrix.needsUpdate=true;scene.add(li);
+li.instanceMatrix.needsUpdate=true;scene.add(li);RWY.push([li,'z']);
 const am=new THREE.MeshBasicMaterial({color:0xffe9b0});am.toneMapped=false;
 const ag=new THREE.SphereGeometry(.4,6,5);
 const ai=new THREE.InstancedMesh(ag,am,14);k=0;
 for(let i=0;i<14;i++){M.makeTranslation(0,.35,-1760-i*28);ai.setMatrixAt(k++,M);}
-ai.instanceMatrix.needsUpdate=true;scene.add(ai);
+ai.instanceMatrix.needsUpdate=true;scene.add(ai);RWY.push([ai,'z']);setRunway();
 const papiG=new THREE.BoxGeometry(.9,.5,.9);
 [[0xff3020,-33],[0xff3020,-31],[0xffffff,-29],[0xffffff,-27]].forEach(([c,x])=>{
 const pm2=new THREE.MeshBasicMaterial({color:c});pm2.toneMapped=false;
@@ -1076,6 +1165,7 @@ this.n1=0;this.fuel=100;this.gearDown=true;this.gearAnim=1;
 this.onGround=true;this.stall=false;this.overspeed=false;
 this.ias=0;this.alt=0;this.agl=0;this.vs=0;this.hdg=360;this.mach=0;this.alpha=0;this.beta=0;
 this.apAlt=false;this.apHdg=false;this.apAltT=0;this.apHdgT=360;
+if(def.n==='A320'&&window.A320BUF)this.pos.y=3.83;
 this.gearH=this.pos.y;
 this.cgz=-def.L*.351+def.WB*.91;this.gust=new THREE.Vector3();this.wind=0;this.rev=false;this.crash='';this.air=false;}
 fwd(o){return o.set(0,0,-1).applyQuaternion(this.quat);}
@@ -1265,7 +1355,7 @@ tape(cs,kt,10,'s',v=>v.toFixed(0));
 tape(ca,phys.alt*3.28084,100,'a',v=>v.toFixed(0));
 $('rdS').textContent=Math.round(kt);
 $('rdA').textContent=Math.round(phys.alt*3.28084);
-$('cHdg').textContent=Math.round(phys.hdg||360);
+$('cHdg').textContent=Math.round((phys.hdg+apt.h)%360)||360;
 $('cVs').textContent=(phys.vs>=0?'+':'')+phys.vs.toFixed(1);
 $('cN1').textContent=Math.round(phys.n1);
 $('cM').textContent=phys.mach.toFixed(2);
@@ -1281,7 +1371,7 @@ $('wnGear').classList.toggle('on',phys.gearAnim>.5&&phys.alt>300&&phys.ias>110);
 $('wnOsp').classList.toggle('on',phys.overspeed);}
 /* ===== управление ===== */
 const ctl={throttle:0,pitch:0,roll:0,yaw:0,flaps:0,brakes:0,spoilers:0,trimPitch:0};
-let acKey='A320neo',livIdx=10;
+let acKey='A320',livIdx=10;
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1400);}
 function setCam(i){camIdx=(i+20)%20;$('camBadge').textContent='CAM '+String(camIdx+1).padStart(2,'0')+' · '+CAMS[camIdx];toast(CAMS[camIdx]);}
 function cycleTime(){const order=['day','sunset','night'];const next=order[(order.indexOf(TL.name)+1)%3];setTime(next,false);}
@@ -1413,7 +1503,7 @@ extra.style.cssText='position:absolute;left:104px;top:36px;display:flex;gap:8px;
 const mk=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:6px 9px;border-radius:8px;border:1px solid #678;background:#0b1522cc;color:#fff';b.onclick=()=>fn(b);extra.appendChild(b);};
 mk('РЕВЕРС',b=>{if(!phys)return;phys.rev=!phys.rev;b.style.background=phys.rev?'#c60':'#0b1522cc';});
 mk('ВЕТЕР 0',b=>{if(!phys)return;phys.wind=phys.wind===0?5:phys.wind===5?12:0;b.textContent='ВЕТЕР '+phys.wind;});
-extra.appendChild(fpsBox);$('ctl').appendChild(extra);
+mk('КАРТА',openMap);extra.appendChild(fpsBox);$('ctl').appendChild(extra);
 let acc=0,lastNow=performance.now();
 function loop(){
 requestAnimationFrame(loop);
@@ -1430,64 +1520,9 @@ if(phys.crash){toast('АВАРИЯ: '+phys.crash);const w=phys.wind;phys=new Air
 ctl.throttle=0;ctl.brakes=3;ctl.pitch=ctl.roll=ctl.yaw=0;$('thrF').style.height='0%';$('thrH').style.bottom='0%';$('thrH').textContent='0';$('thrV').textContent='0%';}
 fpsN++;if(now-fpsT>1000){fpsBox.textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS';fpsN=0;fpsT=now;}
 aircraft.position.set(0,0,-phys.cgz).applyQuaternion(phys.quat).add(phys.pos);aircraft.quaternion.copy(phys.quat);
+moveSurf(aircraft,ctl);
 aircraft.userData.gearGrp.visible=phys.gearAnim>.02;
 aircraft.userData.gearGrp.position.y=(1-phys.gearAnim)*phys.gearH*.9;
 aircraft.userData.gearGrp.scale.setScalar(0.3+0.7*phys.gearAnim);
 const t=now/1000;
-const st=(t%1.3)<.05||((t%1.3)>.13&&(t%1.3)<.18);
-aircraft.userData.strobe.forEach(o=>o.visible=st);
-aircraft.userData.beacon.forEach(o=>o.visible=(t%1.0)<.12);
-aircraft.userData.fans.forEach(f=>{f.rotation.z+=phys.n1*0.0009;});
-const spotsOn=CUR.night>.45||(phys.gearDown&&CUR.night>.15);
-aircraft.userData.spots.forEach(s=>{s.intensity=spotsOn?300:0;});
-updateSun();
-perfTick(ms);}
-updateCamera(dt);
-if(S.hud)updateHUD(dt);
-if(composer&&PERF.level<2)composer.render();
-else renderer.render(scene,camera);}
-/* ===== UI ===== */
-function buildUI(){
-const ag=$('acGrid');
-Object.keys(AC).forEach(k=>{const d=AC[k],c=document.createElement('div');
-c.className='card'+(k===acKey?' sel':'');
-c.innerHTML=`<div class="sw" style="background:linear-gradient(90deg,#57c8f5,#12326b)"></div>
-<div class="nm">${d.n}</div><div class="mt">${d.L} × ${d.S} × ${d.H} м<br>${d.eng}<br>${d.pax} пасс · ${(d.mass/1000).toFixed(1)} т</div>`;
-c.onclick=()=>{acKey=k;document.querySelectorAll('#acGrid .card').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');};
-ag.appendChild(c);});
-const lg=$('lvGrid');
-LIV.forEach((l,i)=>{const c=document.createElement('div');
-c.className='card'+(i===livIdx?' sel':'');
-c.innerHTML=`<div class="sw" style="background:linear-gradient(90deg,${l.body},${l.tail},${l.stripe})"></div>
-<div class="nm" style="font-size:12px">${l.n}</div>`;
-c.onclick=()=>{livIdx=i;document.querySelectorAll('#lvGrid .card').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');};
-lg.appendChild(c);});
-const cg=$('camGrid');
-CAMS.forEach((n,i)=>{const c=document.createElement('div');c.className='card';
-c.innerHTML=`<div class="nm" style="font-size:12px">${String(i+1).padStart(2,'0')} · ${n}</div>`;
-c.onclick=()=>{if(flightOn){setCam(i);document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));}};
-cg.appendChild(c);});
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
-document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
-$(b.dataset.go).classList.add('on');});
-document.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{
-document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
-$(flightOn?'solo':'menu').classList.add('on');
-if(flightOn)document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));});
-$('flyBtn').onclick=()=>{$('load').style.display='flex';setLoad(10,'ЗАГРУЗКА');setTimeout(()=>{startFlight().catch(e=>fail(e.message));},60);};
-$('qSel').value=S.qual||'med';$('sens').value=S.sens;
-$('tgSh').classList.toggle('on',S.shadows);$('tgHud').classList.toggle('on',S.hud);
-$('tgInv').classList.toggle('on',S.inv);$('tgReal').classList.toggle('on',S.real);
-$('qSel').onchange=e=>{setQual(e.target.value);};
-$('sens').oninput=e=>{S.sens=+e.target.value;saveCfg();};
-const tg=(id,key,fn)=>$(id).onclick=()=>{S[key]=!S[key];$(id).classList.toggle('on',S[key]);saveCfg();fn&&fn();};
-tg('tgSh','shadows',()=>{if(renderer){renderer.shadowMap.enabled=S.shadows;SUN.castShadow=S.shadows;}});
-tg('tgHud','hud',()=>{if(flightOn)$('hud').classList.toggle('on',S.hud);});
-tg('tgInv','inv');tg('tgReal','real');}
-buildUI();
-setLoad(100,'ГОТОВО');
-setTimeout(()=>{$('load').style.display='none';},300);
-loop();
-</script>
-</body>
-</html>
+con
