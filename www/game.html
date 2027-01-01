@@ -202,6 +202,7 @@ input[type=range]{padding:0;width:130px;accent-color:#57c8f5}
 <script type="importmap">
 {"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}
 </script>
+<script src="audio.js"></script>
 <script src="data.js"></script>
 <script src="model.js"></script>
 <script type="module">
@@ -1186,7 +1187,7 @@ const beta=Math.asin(clamp(vN.dot(right),-1,1));
 this.alpha=alpha;this.beta=beta;
 const fl=c.flaps||0;
 const cl=liftCoeff(alpha,fl);
-const cd=dragCoeff(cl,alpha,{...c,gear:this.gearAnim>.5},this.def.AR,this.def.e);
+const cd=dragCoeff(cl,alpha,{...c,gear:this.gearAnim>.5},this.def.AR,this.def.e/Math.max(.35,((16*Math.max(0,this.pos.y-this.gearH+3)/this.def.S)**2)/(1+(16*Math.max(0,this.pos.y-this.gearH+3)/this.def.S)**2)));
 const q=0.5*rho*speed*speed;
 const lift=q*this.wingArea*cl,drag=q*this.wingArea*cd;
 const tgt=(c.throttle||0)*100;
@@ -1521,8 +1522,4 @@ ctl.throttle=0;ctl.brakes=3;ctl.pitch=ctl.roll=ctl.yaw=0;$('thrF').style.height=
 fpsN++;if(now-fpsT>1000){fpsBox.textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS';fpsN=0;fpsT=now;}
 aircraft.position.set(0,0,-phys.cgz).applyQuaternion(phys.quat).add(phys.pos);aircraft.quaternion.copy(phys.quat);
 moveSurf(aircraft,ctl);
-aircraft.userData.gearGrp.visible=phys.gearAnim>.02;
-aircraft.userData.gearGrp.position.y=(1-phys.gearAnim)*phys.gearH*.9;
-aircraft.userData.gearGrp.scale.setScalar(0.3+0.7*phys.gearAnim);
-const t=now/1000;
-con
+if(window.SRFWSound)SRFWSound.update(phys,ctl);
