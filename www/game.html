@@ -511,31 +511,39 @@ async function loadAircraftModel(key, url){
   return new Promise((resolve,reject)=>{
     gltfLoader.load(url, (gltf)=>{
       const root = gltf.scene;
-      // Normalize: compute bbox, center, scale to real length
       root.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(root);
+      let box = new THREE.Box3().setFromObject(root);
       const size = new THREE.Vector3(); box.getSize(size);
       const center = new THREE.Vector3(); box.getCenter(center);
-      // A320 length ~37.6m — scale so longest horizontal axis becomes ~37.6
+      // Scale to real aircraft length (meters)
       const horiz = Math.max(size.x, size.z);
       const targetLen = (AC[key] && AC[key].L) ? AC[key].L : 37.6;
-      const s = targetLen / horiz;
+      const s = targetLen / Math.max(horiz, 0.001);
       root.scale.setScalar(s);
-      // Center on XZ, put bottom near y=0
-      root.position.sub(center.multiplyScalar(s));
-      root.position.y -= (box.min.y * s);
-      // Many Sketchfab models face +X or +Z. Force nose to -Z (game convention)
-      // Try common correction: if length was mostly on X, rotate
-      if(size.x > size.z * 1.1){
-        root.rotation.y = -Math.PI/2; // X-forward → -Z
+      // Rotate so nose points -Z (game forward)
+      if(size.x > size.z * 1.05){
+        root.rotation.y = -Math.PI/2;
       }
+      root.updateMatrixWorld(true);
+      // Recompute bbox after scale+rotation
+      box = new THREE.Box3().setFromObject(root);
+      const c2 = new THREE.Vector3(); box.getCenter(c2);
+      // Center XZ on origin, put lowest point (wheels) at y=0
+      root.position.x -= c2.x;
+      root.position.z -= c2.z;
+      root.position.y -= box.min.y;
+      root.updateMatrixWorld(true);
+      // Final gear height = distance from origin to ground contact
+      const box3 = new THREE.Box3().setFromObject(root);
+      root.userData.modelGearH = Math.max(0.5, -box3.min.y + 0.05);
+      root.userData.fromGLB = true;
       root.traverse(o=>{
         if(o.isMesh){
           o.castShadow = true;
           o.receiveShadow = true;
           if(o.material){
-            o.material.envMapIntensity = 1.1;
-            o.material.needsUpdate = true;
+            const mats = Array.isArray(o.material)?o.material:[o.material];
+            mats.forEach(m=>{ m.envMapIntensity = 1.15; m.needsUpdate = true; });
           }
         }
       });
@@ -1125,10 +1133,10 @@ if(def.n==='A320'&&window.A320BUF)useA320(root,liv);
 // Prefer real GLB model when available
 if(MODEL_CACHE[def.n]){
   const glb = MODEL_CACHE[def.n].clone(true);
-  // Keep gear group reference for animation if possible
-  glb.userData = {...root.userData, fromGLB:true};
-  // Approximate gear height for physics
-  glb.userData.gearH = def.D/2 + (def.D>4?2.2:1.25);
+  glb.userData = Object.assign({}, root.userData, glb.userData, {fromGLB:true});
+  // Use measured height from model (wheels at y=0)
+  const gh = glb.userData.modelGearH || (def.D/2 + (def.D>4?2.2:1.25));
+  glb.userData.gearH = gh;
   return glb;
 }
 return root;}
@@ -1869,6 +1877,12 @@ if(!aircraft.userData.fromGLB){
 }
 scene.add(aircraft);
 phys=new Aircraft(def);
+// Align physics gear height with GLB model bottom
+if(aircraft && aircraft.userData && aircraft.userData.fromGLB){
+  const gh = aircraft.userData.modelGearH || aircraft.userData.gearH || phys.gearH;
+  phys.gearH = gh;
+  phys.pos.y = gh; // sit on runway
+}
 ctl.throttle=0;ctl.pitch=0;ctl.roll=0;ctl.yaw=0;ctl.flaps=.5;ctl.brakes=3;ctl.spoilers=0;ctl.trimPitch=0.02;
 document.querySelectorAll('.fb').forEach(x=>x.classList.toggle('on',+x.dataset.fl===.5));
 document.querySelectorAll('.kb').forEach(x=>x.classList.toggle('on',+x.dataset.br===3));
